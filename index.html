@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Prompt Vault</title>
+    <style>
+      :root {
+        --bg-main: #050509;
+        --bg-elevated: rgba(18, 18, 35, 0.78);
+        --bg-input: rgba(12, 12, 25, 0.9);
+        --border-subtle: rgba(255, 255, 255, 0.06);
+        --accent: #4f7dff;
+        --accent-soft: rgba(79, 125, 255, 0.28);
+        --accent-alt: #a456ff;
+        --text-primary: #f8f9ff;
+        --text-secondary: #a0a3c2;
+        --text-muted: #6b6e8e;
+        --danger: #ff4f6a;
+        --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.7);
+        --radius-lg: 18px;
+        --radius-md: 12px;
+        --radius-pill: 999px;
+        --transition-fast: 180ms ease-out;
+        --transition-med: 220ms ease-out;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: radial-gradient(circle at top left, #151531 0, #050509 55%);
+        color: var(--text-primary);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+      }
+
+      .app-shell {
+        width: 100%;
+        max-width: 1120px;
+        padding: 18px 18px 28px;
+      }
+
+      /* Top header */
+      .app-header {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-glow {
+        width: 30px;
+        height: 30px;
+        border-radius: 14px;
+        background: radial-gradient(circle at 30% 0, #b777ff 0, #4f7dff 40%, transparent 70%);
+        box-shadow:
+          0 0 18px rgba(102, 153, 255, 0.7),
+          0 0 35px rgba(179, 119, 255, 0.7);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .brand-glow::after {
+        content: "";
+        position: absolute;
+        inset: 1px;
+        border-radius: inherit;
+        background: linear-gradient(135deg, rgba(5, 5, 9, 0.55), rgba(5, 5, 9, 0.9));
+        backdrop-filter: blur(8px);
+      }
+
+      .brand-title {
+        font-size: 1.3rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-primary);
+      }
+
+      .brand-sub {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        color: var(--text-muted);
+      }
+
+      .app-subtitle {
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+        max-width: 520px;
+      }
+
+      /* Glass card base */
+      .panel {
+        position: relative;
+        border-radius: var(--radius-lg);
+        background: linear-gradient(
+            135deg,
+            rgba(15, 15, 30, 0.85),
+            rgba(8, 8, 16, 0.9)
+          );
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        box-shadow: var(--shadow-soft);
+        overflow: hidden;
+      }
+
+      .panel::before {
+        /* subtle glass highlight */
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle at top left,
+          rgba(134, 175, 255, 0.11),
+          transparent 55%
+        );
+        pointer-events: none;
+      }
+
+      /* Prompt editor + controls layout (mobile-first) */
+      .layout-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .editor-section {
+        padding: 16px 16px 14px;
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
+      }
+
+      .editor-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .editor-title {
+        font-size: 0.95rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      .badge-pill {
+        padding: 3px 9px;
+        border-radius: var(--radius-pill);
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        background: rgba(79, 125, 255, 0.12);
+        color: #c5d2ff;
+        border: 1px solid rgba(112, 159, 255, 0.4);
+      }
+
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .field-label {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+      }
+
+      .field-label span {
+        color: var(--accent);
+      }
+
+      input[type="text"],
+      select,
+      textarea {
+        width: 100%;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        background: radial-gradient(circle at top left, rgba(79, 125, 255, 0.12), rgba(8, 8, 20, 0.95));
+        color: var(--text-primary);
+        padding: 9px 11px;
+        font-size: 0.86rem;
+        outline: none;
+        transition:
+          border-color var(--transition-fast),
+          box-shadow var(--transition-fast),
+          background-color var(--transition-fast),
+          transform var(--transition-fast);
+      }
+
+      textarea {
+        min-height: 120px;
+        resize: vertical;
+      }
+
+      input::placeholder,
+      textarea::placeholder {
+        color: var(--text-muted);
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: rgba(130, 179, 255, 0.9);
+        box-shadow: 0 0 0 1px rgba(79, 125, 255, 0.35);
+        transform: translateY(-0.5px);
+      }
+
+      .editor-footer {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 4px;
+      }
+
+      .btn-primary {
+        border: none;
+        border-radius: var(--radius-pill);
+        padding: 8px 18px;
+        font-size: 0.82rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        background: radial-gradient(circle at 0 0, #a456ff 0, #4f7dff 55%);
+        color: #fff;
+        box-shadow:
+          0 0 14px rgba(79, 125, 255, 0.75),
+          0 12px 25px rgba(0, 0, 0, 0.75);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition:
+          transform var(--transition-med),
+          box-shadow var(--transition-med),
+          filter var(--transition-med),
+          opacity var(--transition-fast);
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.05);
+        box-shadow:
+          0 0 22px rgba(118, 163, 255, 0.9),
+          0 16px 35px rgba(0, 0, 0, 0.88);
+      }
+
+      .btn-primary:active {
+        transform: translateY(0);
+        box-shadow:
+          0 0 14px rgba(79, 125, 255, 0.8),
+          0 7px 18px rgba(0, 0, 0, 0.8);
+      }
+
+      .btn-primary-icon {
+        font-size: 0.85rem;
+      }
+
+      /* Toolbar: search + filter */
+      .toolbar-section {
+        padding: 10px 14px 14px;
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-top: 1px solid rgba(255, 255, 255, 0.04);
+      }
+
+      .toolbar-row {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .toolbar-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .toolbar-label {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .toolbar-input-wrapper {
+        position: relative;
+        flex: 1;
+      }
+
+      .toolbar-input-wrapper input {
+        padding-left: 26px;
+        background: var(--bg-input);
+      }
+
+      .toolbar-input-icon {
+        position: absolute;
+        inset-block: 0;
+        left: 8px;
+        display: flex;
+        align-items: center;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
+
+      .toolbar-select {
+        flex: 1;
+      }
+
+      .toolbar-select select {
+        background: var(--bg-input);
+        appearance: none;
+        -webkit-appearance: none;
+      }
+
+      .toolbar-select-wrapper {
+        position: relative;
+      }
+
+      .toolbar-select-wrapper::after {
+        content: "▾";
+        position: absolute;
+        right: 9px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.65rem;
+        color: var(--text-muted);
+        pointer-events: none;
+      }
+
+      /* Prompt list */
+      .list-section {
+        margin-top: 18px;
+      }
+
+      .list-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 10px;
+        gap: 10px;
+      }
+
+      .list-title {
+        font-size: 0.9rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      .list-meta {
+        font-size: 0.76rem;
+        color: var(--text-muted);
+      }
+
+      .prompt-empty {
+        padding: 18px 16px;
+        border-radius: var(--radius-lg);
+        border: 1px dashed rgba(255, 255, 255, 0.08);
+        background: radial-gradient(circle at top left, rgba(79, 125, 255, 0.07), rgba(10, 10, 20, 0.9));
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+      }
+
+      .prompt-empty strong {
+        color: #c0ccff;
+      }
+
+      .prompt-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .prompt-card {
+        position: relative;
+        border-radius: var(--radius-lg);
+        padding: 12px 13px 11px;
+        background: linear-gradient(135deg, rgba(18, 18, 35, 0.9), rgba(8, 8, 18, 0.97));
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        box-shadow:
+          0 12px 30px rgba(0, 0, 0, 0.9),
+          0 0 0 1px rgba(94, 124, 255, 0.03);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transition:
+          transform var(--transition-med),
+          box-shadow var(--transition-med),
+          border-color var(--transition-med),
+          background var(--transition-med);
+        overflow: hidden;
+      }
+
+      .prompt-card::before {
+        content: "";
+        position: absolute;
+        inset: -40%;
+        background: radial-gradient(circle at top left, rgba(121, 169, 255, 0.18), transparent 55%);
+        opacity: 0;
+        transition: opacity var(--transition-med);
+        pointer-events: none;
+      }
+
+      .prompt-card:hover {
+        transform: translateY(-1.5px);
+        box-shadow:
+          0 18px 40px rgba(0, 0, 0, 0.95),
+          0 0 0 1px rgba(111, 149, 255, 0.25);
+        border-color: rgba(147, 183, 255, 0.55);
+      }
+
+      .prompt-card:hover::before {
+        opacity: 1;
+      }
+
+      .prompt-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: flex-start;
+      }
+
+      .prompt-title {
+        font-size: 0.95rem;
+        font-weight: 500;
+      }
+
+      .prompt-meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.7rem;
+        color: var(--text-muted);
+      }
+
+      .prompt-category {
+        padding: 3px 8px;
+        border-radius: var(--radius-pill);
+        background: rgba(79, 125, 255, 0.14);
+        color: #c3d1ff;
+        border: 1px solid rgba(146, 186, 255, 0.6);
+        max-width: 150px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .prompt-body {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        line-height: 1.5;
+        max-height: 8.5em;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .prompt-body::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        bottom: 0;
+        height: 2.5em;
+        background: linear-gradient(to bottom, transparent, rgba(9, 9, 19, 0.95));
+      }
+
+      .prompt-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-top: 2px;
+      }
+
+      .prompt-actions {
+        display: inline-flex;
+        gap: 6px;
+      }
+
+      .btn-chip {
+        border-radius: var(--radius-pill);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(10, 10, 22, 0.85);
+        color: var(--text-secondary);
+        font-size: 0.72rem;
+        padding: 5px 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        transition:
+          background var(--transition-fast),
+          color var(--transition-fast),
+          border-color var(--transition-fast),
+          transform var(--transition-fast),
+          box-shadow var(--transition-fast),
+          opacity 120ms ease-out;
+      }
+
+      .btn-chip-icon {
+        font-size: 0.8rem;
+      }
+
+      .btn-chip.primary {
+        border-color: rgba(118, 163, 255, 0.7);
+        background: radial-gradient(circle at 0 0, rgba(164, 86, 255, 0.9) 0, rgba(79, 125, 255, 0.92) 40%, rgba(13, 13, 30, 1) 100%);
+        color: #fdfdff;
+        box-shadow:
+          0 0 14px rgba(88, 134, 255, 0.9),
+          0 10px 23px rgba(0, 0, 0, 0.9);
+      }
+
+      .btn-chip.primary:hover {
+        transform: translateY(-0.5px);
+        box-shadow:
+          0 0 18px rgba(124, 169, 255, 1),
+          0 14px 30px rgba(0, 0, 0, 0.95);
+      }
+
+      .btn-chip.danger {
+        border-color: rgba(255, 79, 106, 0.6);
+        color: #ff9cad;
+        background: radial-gradient(circle at 0 0, rgba(255, 79, 106, 0.3), rgba(13, 10, 15, 0.96));
+      }
+
+      .btn-chip.danger:hover {
+        border-color: rgba(255, 122, 142, 0.9);
+        color: #ffd1da;
+      }
+
+      .prompt-timestamp {
+        font-size: 0.68rem;
+        color: var(--text-muted);
+      }
+
+      /* Toast (copy feedback) */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 16px;
+        transform: translateX(-50%) translateY(100%);
+        padding: 8px 16px;
+        border-radius: var(--radius-pill);
+        background: rgba(18, 24, 56, 0.95);
+        color: #e1e6ff;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border: 1px solid rgba(119, 163, 255, 0.6);
+        box-shadow:
+          0 12px 28px rgba(0, 0, 0, 0.9),
+          0 0 0 1px rgba(79, 125, 255, 0.15);
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          transform 260ms cubic-bezier(0.19, 1, 0.22, 1),
+          opacity 160ms ease-out;
+        z-index: 20;
+      }
+
+      .toast--visible {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* Desktop layout adjustments */
+      @media (min-width: 768px) {
+        .app-shell {
+          padding: 28px 28px 40px;
+        }
+
+        .app-header {
+          flex-direction: row;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .app-subtitle {
+          text-align: right;
+        }
+
+        .layout-stack {
+          flex-direction: row;
+          align-items: stretch;
+        }
+
+        .editor-section {
+          flex: 3;
+          padding: 18px 20px 16px;
+        }
+
+        .toolbar-section {
+          flex: 2;
+          padding: 18px 16px 16px;
+          border-top: none;
+          border-left: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .toolbar-row {
+          flex-direction: column;
+          height: 100%;
+          justify-content: space-between;
+        }
+
+        .prompt-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (min-width: 1040px) {
+        .prompt-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <div>
+          <div class="brand">
+            <div class="brand-glow"></div>
+            <div>
+              <div class="brand-title">AI PROMPT VAULT</div>
+              <div class="brand-sub">CURATED PROMPT MANAGEMENT</div>
+            </div>
+          </div>
+        </div>
+        <p class="app-subtitle">
+          高品質なAIプロンプトを、洗練されたダークUIで美しくコレクション。<br />
+          ひらめきを逃さず、すぐに呼び出せる「自分専用のプロンプト金庫」です。
+        </p>
+      </header>
+
+      <main>
+        <!-- Editor + Toolbar (glass panel) -->
+        <section class="panel layout-stack" aria-label="プロンプトの作成と検索">
+          <!-- Editor -->
+          <div class="editor-section">
+            <div class="editor-header">
+              <div class="editor-title">New Prompt</div>
+              <span class="badge-pill">localStorage only</span>
+            </div>
+
+            <form id="promptForm" autocomplete="off">
+              <div class="field-group">
+                <div>
+                  <label for="titleInput" class="field-label">
+                    タイトル <span>※必須</span>
+                  </label>
+                  <input
+                    id="titleInput"
+                    type="text"
+                    placeholder="例：YouTube台本を自動生成するプロンプト"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label for="categoryInput" class="field-label">
+                    カテゴリ <span>※必須</span>
+                  </label>
+                  <input
+                    id="categoryInput"
+                    type="text"
+                    placeholder="例：ライティング / マーケティング / コーディング など"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label for="bodyInput" class="field-label">
+                    プロンプト本文 <span>※必須</span>
+                  </label>
+                  <textarea
+                    id="bodyInput"
+                    placeholder="AIに渡すプロンプトをここに入力してください。改行やテンプレートもそのまま保存されます。"
+                    required
+                  ></textarea>
+                </div>
+              </div>
+
+              <div class="editor-footer">
+                <button type="submit" class="btn-primary">
+                  <span class="btn-primary-icon">＋</span>
+                  <span>保存する</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Toolbar -->
+          <div class="toolbar-section">
+            <div class="toolbar-row">
+              <div class="toolbar-group">
+                <span class="toolbar-label">検索</span>
+                <div class="toolbar-input-wrapper">
+                  <span class="toolbar-input-icon">⌕</span>
+                  <input
+                    id="searchInput"
+                    type="text"
+                    placeholder="タイトル / 本文 から絞り込み"
+                    aria-label="検索"
+                  />
+                </div>
+              </div>
+
+              <div class="toolbar-group">
+                <span class="toolbar-label">カテゴリ</span>
+                <div class="toolbar-select toolbar-select-wrapper">
+                  <select id="categoryFilter" aria-label="カテゴリフィルター">
+                    <option value="all">すべて表示</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Prompt list -->
+        <section class="list-section" aria-label="保存済みプロンプト一覧">
+          <div class="list-header">
+            <div class="list-title">Prompt Library</div>
+            <div class="list-meta" id="listMeta">0 prompts</div>
+          </div>
+
+          <div id="promptEmpty" class="prompt-empty" hidden>
+            まだプロンプトが登録されていません。<br />
+            上部のフォームから<strong>タイトル / カテゴリ / 本文</strong>を入力して、「保存する」をクリックするとここにカードとして表示されます。
+          </div>
+
+          <div id="promptGrid" class="prompt-grid"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite">
+      コピーしました
+    </div>
+
+    <script>
+      // ----- 型定義に近いコメント -----
+      // Prompt = {
+      //   id: string;
+      //   title: string;
+      //   category: string;
+      //   body: string;
+      //   createdAt: number; // epoch millis
+      // }
+
+      (function () {
+        const STORAGE_KEY = "aiPromptVault.prompts.v1";
+
+        /** @type {HTMLFormElement | null} */
+        const form = document.getElementById("promptForm");
+        const titleInput = document.getElementById("titleInput");
+        const categoryInput = document.getElementById("categoryInput");
+        const bodyInput = document.getElementById("bodyInput");
+        const searchInput = document.getElementById("searchInput");
+        const categoryFilter = document.getElementById("categoryFilter");
+        const promptGrid = document.getElementById("promptGrid");
+        const promptEmpty = document.getElementById("promptEmpty");
+        const listMeta = document.getElementById("listMeta");
+        const toast = document.getElementById("toast");
+
+        /** @type {Array<any>} */
+        let prompts = [];
+        let currentSearch = "";
+        let currentCategory = "all";
+        let toastTimer = null;
+
+        // ---------- localStorage ----------
+        function loadPrompts() {
+          try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return [];
+            // createdAt が古い順で並んでいる前提だが、念のためソート
+            return parsed
+              .filter(
+                (p) =>
+                  p &&
+                  typeof p.id === "string" &&
+                  typeof p.title === "string" &&
+                  typeof p.category === "string" &&
+                  typeof p.body === "string"
+              )
+              .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+          } catch {
+            return [];
+          }
+        }
+
+        function savePrompts() {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prompts));
+          } catch {
+            // 保存できない環境（プライベートモードなど）の場合は黙って無視
+          }
+        }
+
+        // ---------- 描画系 ----------
+        function render() {
+          if (!promptGrid || !promptEmpty || !listMeta) return;
+
+          // フィルタリング
+          const normalizedSearch = currentSearch.trim().toLowerCase();
+          const filtered = prompts.filter((p) => {
+            const matchCategory =
+              currentCategory === "all" ||
+              p.category.toLowerCase() === currentCategory.toLowerCase();
+
+            if (!normalizedSearch) return matchCategory;
+
+            const haystack =
+              (p.title + " " + p.body).toLocaleLowerCase("ja-JP");
+            const matchSearch = haystack.includes(normalizedSearch);
+
+            return matchCategory && matchSearch;
+          });
+
+          // メタ情報
+          const total = prompts.length;
+          const count = filtered.length;
+          const promptLabel = count === 1 ? "prompt" : "prompts";
+          listMeta.textContent = total
+            ? count === total
+              ? total + " " + promptLabel
+              : count + " / " + total + " prompts"
+            : "0 prompts";
+
+          // 空表示
+          promptEmpty.hidden = total !== 0;
+
+          // 一覧描画
+          promptGrid.innerHTML = "";
+          const fragment = document.createDocumentFragment();
+
+          filtered
+            .slice()
+            .reverse() // 新しいものを上に
+            .forEach((prompt) => {
+              const card = createPromptCard(prompt);
+              fragment.appendChild(card);
+            });
+
+          promptGrid.appendChild(fragment);
+
+          // カテゴリフィルター更新
+          updateCategoryFilterOptions();
+        }
+
+        function createPromptCard(prompt) {
+          const card = document.createElement("article");
+          card.className = "prompt-card";
+          card.setAttribute("data-id", prompt.id);
+
+          const header = document.createElement("div");
+          header.className = "prompt-header";
+
+          const titleEl = document.createElement("h3");
+          titleEl.className = "prompt-title";
+          titleEl.textContent = prompt.title;
+
+          const metaRight = document.createElement("div");
+          metaRight.className = "prompt-meta";
+
+          const categoryBadge = document.createElement("span");
+          categoryBadge.className = "prompt-category";
+          categoryBadge.textContent = prompt.category;
+
+          metaRight.appendChild(categoryBadge);
+
+          header.appendChild(titleEl);
+          header.appendChild(metaRight);
+
+          const body = document.createElement("div");
+          body.className = "prompt-body";
+
+          // 改行を保ちつつテキストを表示
+          const pre = document.createElement("pre");
+          pre.textContent = prompt.body;
+          pre.style.margin = "0";
+          pre.style.fontFamily = "inherit";
+          pre.style.whiteSpace = "pre-wrap";
+          pre.style.wordWrap = "break-word";
+
+          body.appendChild(pre);
+
+          const footer = document.createElement("div");
+          footer.className = "prompt-footer";
+
+          const actions = document.createElement("div");
+          actions.className = "prompt-actions";
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "btn-chip primary";
+          copyBtn.innerHTML =
+            '<span class="btn-chip-icon">⧉</span><span>コピー</span>';
+          copyBtn.addEventListener("click", () => {
+            handleCopy(prompt.body);
+          });
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "btn-chip danger";
+          deleteBtn.innerHTML =
+            '<span class="btn-chip-icon">✕</span><span>削除</span>';
+          deleteBtn.addEventListener("click", () => {
+            handleDelete(prompt.id);
+          });
+
+          actions.appendChild(copyBtn);
+          actions.appendChild(deleteBtn);
+
+          const timestamp = document.createElement("span");
+          timestamp.className = "prompt-timestamp";
+          timestamp.textContent = formatDate(prompt.createdAt);
+
+          footer.appendChild(actions);
+          footer.appendChild(timestamp);
+
+          card.appendChild(header);
+          card.appendChild(body);
+          card.appendChild(footer);
+
+          return card;
+        }
+
+        function formatDate(epochMillis) {
+          if (!epochMillis) return "";
+          const d = new Date(epochMillis);
+          const year = String(d.getFullYear()).slice(-2);
+          const month = String(d.getMonth() + 1).padStart(2, "0");
+          const day = String(d.getDate()).padStart(2, "0");
+          const hour = String(d.getHours()).padStart(2, "0");
+          const minute = String(d.getMinutes()).padStart(2, "0");
+          return year + "/" + month + "/" + day + " " + hour + ":" + minute;
+        }
+
+        function updateCategoryFilterOptions() {
+          if (!categoryFilter) return;
+
+          const seen = new Set();
+          prompts.forEach((p) => {
+            const name = (p.category || "").trim();
+            if (!name) return;
+            seen.add(name);
+          });
+
+          // 現在の選択値を保持
+          const prevValue = categoryFilter.value || "all";
+
+          // 一旦すべて削除してから "all" を追加
+          categoryFilter.innerHTML = "";
+          const allOption = document.createElement("option");
+          allOption.value = "all";
+          allOption.textContent = "すべて表示";
+          categoryFilter.appendChild(allOption);
+
+          Array.from(seen)
+            .sort((a, b) => a.localeCompare(b, "ja"))
+            .forEach((name) => {
+              const op = document.createElement("option");
+              op.value = name;
+              op.textContent = name;
+              categoryFilter.appendChild(op);
+            });
+
+          // 選択を復元（なければ "all" に戻る）
+          if ([...categoryFilter.options].some((o) => o.value === prevValue)) {
+            categoryFilter.value = prevValue;
+          } else {
+            categoryFilter.value = "all";
+            currentCategory = "all";
+          }
+        }
+
+        // ---------- イベントハンドラ ----------
+        function handleSubmit(evt) {
+          evt.preventDefault();
+          if (!titleInput || !categoryInput || !bodyInput) return;
+
+          const title = titleInput.value.trim();
+          const category = categoryInput.value.trim();
+          const body = bodyInput.value.trim();
+
+          if (!title || !category || !body) {
+            // 必須チェック（ブラウザのrequiredと二重になるが、念のため）
+            showToast("すべての項目を入力してください");
+            return;
+          }
+
+          const prompt = {
+            id: generateId(),
+            title: title,
+            category: category,
+            body: body,
+            createdAt: Date.now(),
+          };
+
+          prompts.push(prompt);
+          savePrompts();
+
+          // 入力クリア
+          titleInput.value = "";
+          categoryInput.value = "";
+          bodyInput.value = "";
+
+          // カテゴリフィルターが "all" または一致するカテゴリのとき
+          // 追加した要素がすぐに見えるよう、そのまま render
+          render();
+          showToast("保存しました");
+        }
+
+        function handleCopy(text) {
+          if (!text) return;
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard
+              .writeText(text)
+              .then(function () {
+                showToast("コピーしました");
+              })
+              .catch(function () {
+                fallbackCopy(text);
+              });
+          } else {
+            fallbackCopy(text);
+          }
+        }
+
+        function fallbackCopy(text) {
+          // 一時テキストエリアを使ったフォールバックコピー
+          const temp = document.createElement("textarea");
+          temp.value = text;
+          temp.style.position = "fixed";
+          temp.style.left = "-9999px";
+          temp.style.top = "0";
+          document.body.appendChild(temp);
+          temp.focus();
+          temp.select();
+          try {
+            document.execCommand("copy");
+            showToast("コピーしました");
+          } catch {
+            showToast("コピーに失敗しました");
+          } finally {
+            document.body.removeChild(temp);
+          }
+        }
+
+        function handleDelete(id) {
+          const index = prompts.findIndex((p) => p.id === id);
+          if (index === -1) return;
+
+          // シンプルに確認ダイアログ（高級感より実用性を優先）
+          const ok = window.confirm("このプロンプトカードを削除しますか？");
+          if (!ok) return;
+
+          prompts.splice(index, 1);
+          savePrompts();
+          render();
+          showToast("削除しました");
+        }
+
+        function handleSearchInput(evt) {
+          currentSearch = evt.target.value || "";
+          // インタラクションを滑らかにするため、絞り込み自体は即時
+          render();
+        }
+
+        function handleCategoryFilterChange(evt) {
+          currentCategory = evt.target.value || "all";
+          render();
+        }
+
+        // ---------- ユーティリティ ----------
+        function generateId() {
+          // ある程度ユニークなID（時刻 + ランダム文字列）
+          return (
+            "p_" +
+            Date.now().toString(36) +
+            Math.random().toString(36).slice(2, 8)
+          );
+        }
+
+        function showToast(message) {
+          if (!toast) return;
+
+          toast.textContent = message;
+          toast.classList.add("toast--visible");
+
+          if (toastTimer) {
+            window.clearTimeout(toastTimer);
+          }
+
+          toastTimer = window.setTimeout(function () {
+            toast.classList.remove("toast--visible");
+          }, 1800);
+        }
+
+        // ---------- 初期化 ----------
+        function init() {
+          prompts = loadPrompts();
+          render();
+
+          if (form) {
+            form.addEventListener("submit", handleSubmit);
+          }
+          if (searchInput) {
+            searchInput.addEventListener("input", handleSearchInput);
+          }
+          if (categoryFilter) {
+            categoryFilter.addEventListener(
+              "change",
+              handleCategoryFilterChange
+            );
+          }
+        }
+
+        document.addEventListener("DOMContentLoaded", init);
+      })();
+    </script>
+  </body>
+  </html>
+
